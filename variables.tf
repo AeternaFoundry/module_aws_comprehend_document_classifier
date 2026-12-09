@@ -29,6 +29,10 @@ Optional:
     - output_data_config (block):
         - kms_key_id (optional)
         - s3_uri (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - update (optional)
     - vpc_config (block):
         - security_group_ids (required)
         - subnets (required)
@@ -64,11 +68,24 @@ EOT
       kms_key_id = optional(string)
       s3_uri     = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      update = optional(string)
+    }))
     vpc_config = optional(object({
       security_group_ids = set(string)
       subnets            = set(string)
     }))
   }))
-  # Note: 12 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.comprehend_document_classifiers : (
+        v.input_data_config.label_delimiter == null || (contains(["|", "~", "!", "@", "#", "$", "%", "^", "*", "-", "_", "+", "=", "\\", ":", ";", ">", "?", "/", " ", "\t"], v.input_data_config.label_delimiter))
+      )
+    ])
+    error_message = "must be one of: \"|\", \"~\", \"!\", \"@\", \"#\", \"$\", \"%\", \"^\", \"*\", \"-\", \"_\", \"+\", \"=\", \"\\\\\", \":\", \";\", \">\", \"?\", \"/\", \" \", \"\\t\""
+  }
+  # Note: 11 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
